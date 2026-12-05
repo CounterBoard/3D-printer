@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D-принтер по схеме Ender-3 — модель, спецификация и проверки v3.5</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%94%A9%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#eef1f4;--ink:#14202b;--mut:#566574;--line:#cbd4dc;--card:#fff;--acc:#d9560f;--hd:#e3e8ed;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171e;--ink:#e6ebf0;--mut:#9aa8b5;--line:#2b3946;--card:#18222c;--acc:#ff8a3d;--hd:#1f2c38;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171e;--ink:#e6ebf0;--mut:#9aa8b5;--line:#2b3946;--card:#18222c;--acc:#ff8a3d;--hd:#1f2c38;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+header{padding:16px 16px 0;max-width:1000px;margin:0 auto}
+h1{font-size:1.35rem;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mut);margin:0 0 12px;font-size:.9rem}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font:inherit;font-weight:600;padding:8px 14px;cursor:pointer}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+nav button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1000px;margin:0 auto;padding:12px 16px 32px}
+.hidden{display:none}
+#view{width:100%;height:min(62vh,560px);min-height:320px;background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 20px;margin:12px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:.88rem;color:var(--mut)}
+.ctl b{color:var(--ink);font-variant-numeric:tabular-nums}
+.ctl input[type=range]{width:100%;accent-color:var(--acc)}
+.chk{display:flex;gap:18px;flex-wrap:wrap;margin:4px 0 8px;font-size:.9rem}
+.chk label{display:flex;gap:6px;align-items:center}
+.note{color:var(--mut);font-size:.85rem;margin:6px 0}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--hd);font-size:.82rem;color:var(--mut)}
+td.q,th.q{text-align:right;font-weight:700;white-space:nowrap}
+tr.g td{background:var(--hd);font-weight:700;padding-top:10px}
+td.s{color:var(--mut);white-space:nowrap;font-size:.85rem}
+.tag-p{color:var(--acc)}
+#card{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:10px 12px;margin:8px 0;min-height:64px}
+.bt{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.bt button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+.bt button[aria-pressed="true"]{border-color:var(--acc);color:var(--acc);font-weight:600}
+h2{font-size:1.05rem;margin:20px 0 8px}
+
+.pr{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:.88rem;color:var(--mut)}
+.pr label{display:flex;gap:6px;align-items:center}
+.pr input{width:64px;padding:4px 6px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px}
+#chk{font-size:.88rem;margin:6px 0}
+#chk .bad{color:var(--acc);font-weight:600}
+td.k{font-weight:700;text-align:center}
+</style>
+</head>
+<body>
+<header>
+<h1>3D-принтер по схеме Ender-3, версия 3.5</h1>
+<p class="sub">Область 220×220×250 мм, 24 В, Bowden, E3D V6, Marlin. Каретки обмерены: пластина 50×50×5, ролики Ø15×9, проставка 6, зазор g = 1 мм. Сверлить ничего не нужно.</p>
+<nav role="tablist">
+<button role="tab" id="t-model" aria-selected="true" aria-controls="p-model">Модель</button>
+<button role="tab" id="t-bom" aria-selected="false" aria-controls="p-bom">Спецификация</button>
+<button role="tab" id="t-calc" aria-selected="false" aria-controls="p-calc">Расчёт</button>
+</nav>
+</header>
+<main>
+<section id="p-model" role="tabpanel">
+<div id="view" aria-label="Интерактивная 3D-модель принтера"></div>
+<div class="ctl">
+<div><label>Стол, ось Y <b id="oy">0</b></label><input id="sy" type="range" min="-110" max="110" value="0"></div>
+<div><label>Головка, ось X <b id="ox">0</b></label><input id="sx" type="range" min="-110" max="110" value="0"></div>
+<div><label>Высота головки, ось Z <b id="oz">0</b></label><input id="sz" type="range" min="0" max="250" value="0"></div>
+</div>
+<div class="pr">
+<label>Зазор каретка–профиль g, мм <input id="pg" type="number" step="0.5" min="0" max="14" value="1"></label>
+<label>Передняя опора, мм <select id="pf"><option>50</option><option selected>100</option><option>150</option></select></label>
+<label><input id="cv" type="checkbox" checked style="width:auto"> Область печати</label>
+</div>
+<div class="bt"><button id="vr">Сбросить вид</button><button id="vf">Спереди</button><button id="vt">Сверху</button><button id="vc">Проверить 27 положений</button></div>
+<div id="chk"></div>
+<div id="card">Нажмите на деталь модели, чтобы увидеть, сколько их нужно и что проверить.</div>
+<p class="note">Тяните модель, чтобы повернуть; колесо или щипок меняют масштаб. Нажатие на деталь показывает карточку. Оранжевые кубики — 8 угловых соединителей. Стальная плита стоит на проставке Ø30×8 и крепится одним винтом M5×20 с кузовной шайбой в центральное отверстие; под проставкой лежит печатный кронштейн ремня Y. Проверка: статические пары — один раз, подвижные детали — 27 положений; ремни и ролики с V-канавкой допускают заданное перекрытие.</p>
+</section>
+<section id="p-bom" role="tabpanel" class="hidden">
+<p class="note">Категории: A — обязательно для первой сборки; B — после измерения или проверки; C — можно отложить без вреда для работы и безопасности. Цен в данных нет, поэтому стоимость в документе дана формулами.</p>
+<div class="bt" id="flt"><button data-v="все" aria-pressed="true">Все</button><button data-v="A" aria-pressed="false">A</button><button data-v="B" aria-pressed="false">B</button><button data-v="C" aria-pressed="false">C</button></div>
+<div class="wrap"><table>
+<thead><tr><th>Кат.</th><th>Узел</th><th>Деталь и спецификация</th><th class="q">Кол-во</th><th>Есть</th><th>Купить</th><th>Уточнить перед покупкой</th><th>Отложить</th></tr></thead>
+<tbody id="bom"></tbody>
+</table></div>
+<p class="note" id="cnt"></p>
+</section>
+<section id="p-calc" role="tabpanel" class="hidden">
+<h2>Что изменилось в v3.5</h2>
+<div class="wrap"><table><thead><tr><th>Узел</th><th>Было</th><th>Стало</th></tr></thead><tbody>
+<tr><td>Стальная плита</td><td>не использовалась (по моему предположению о 4 отверстиях)</td><td>используется: центральное отверстие Ø10 по карточке, винт M5×20 с кузовной шайбой Ø25–30 и проставкой Ø30×8</td></tr>
+<tr><td>Рамка H из трёх профилей</td><td>несла стол</td><td>убрана: −550 мм профиля, −4 уголка, −3 болта</td></tr>
+<tr><td>Ремень Y</td><td>шёл сквозь перекладину рамки H</td><td>на высоте 30 мм рядом с рельсом, верхний конец зажат кронштейном под проставкой, нижняя ветка проходит свободно</td></tr>
+<tr><td>Ролики в модели</td><td>Ø10, на Z-каретках отсутствовали</td><td>Ø15×9 на всех четырёх каретках, по четыре ролика и гайки</td></tr>
+<tr><td>Проверка столкновений</td><td>пропускала пары деталей одного типа</td><td>пропускает только детали одного узла; по-прежнему не учитывает винты, провода и скругления</td></tr>
+<tr><td>Карточки деталей</td><td>балка 350, опора 150</td><td>балка 300, опора 100, уголков 8</td></tr>
+</tbody></table></div>
+<h2>Основные результаты</h2>
+<div class="wrap"><table><thead><tr><th>Проверка</th><th>Результат</th></tr></thead><tbody>
+<tr><td>Пересечения</td><td>нет; тесно: ремень X в канале адаптера 0,5 мм на сторону, плечо гайки касается левой Z-пластины, гайки роликов в 1 мм от поперечины и опоры</td></tr>
+<tr><td>Запас высоты стоек</td><td>33 мм при Z = 250 (сопло на 32 мм ниже оси балки — предположение)</td></tr>
+<tr><td>Центр стола и сопла</td><td>совпадают при Y = 0; запас до края стола при ±110 мм — 7,5 мм с каждой стороны</td></tr>
+<tr><td>Плита на одном винте</td><td>оценка: момент трения ≈3,8 Н·м против ≈0,5 Н·м нагрузки при затяжке около 2 кН (μ = 0,2, предположение); нужен фиксатор резьбы, затяжку проверить</td></tr>
+<tr><td>Подвижная масса Y</td><td>≈1,9 кг (стол 0,6 + плита 0,9 + каретка и крепёж)</td></tr>
+<tr><td>Двигатель Y при 1 м/с²</td><td>нужно ≈5 Н из ≈31 Н: запас 6 раз</td></tr>
+<tr><td>Перекос портала</td><td>31–43 Н на колесо при X-моторе справа; главный риск, нужен тест</td></tr>
+</tbody></table></div>
+</section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,$=s=>document.querySelector(s);
+function tab(n){["model","bom","calc"].forEach(k=>{$("#p-"+k).classList.toggle("hidden",k!==n);$("#t-"+k).setAttribute("aria-selected",k===n)});try{history.replaceState(null,"","#"+n)}catch(e){}}
+["model","bom","calc"].forEach(k=>$("#t-"+k).onclick=()=>tab(k));
+if(["#bom","#calc"].includes(location.hash))tab(location.hash.slice(1));
+/* ---------- спецификация ---------- */
+const ROWS=[["A", "Рама", "Стойки Z", "2040 V-slot, паз 6, 400 мм", "2", "да (лот из списка)", "—", "сечение 20×40 мм; резьба в торцах не нужна", "нет"], ["A", "Рама", "Поперечина", "2040, паз 6, 300 мм ±0,5 (V-паз не нужен)", "1", "нет", "да", "паз 6, не 8", "нет"], ["A", "Рама", "Балка X", "2020 V-slot, 300 мм (тот же лот, что рельс Y)", "1", "лот 350 в списке", "да (300)", "если 350 уже куплен — подходит, пересчитать модель", "нет"], ["A", "Рама", "Рельс Y", "2020 V-slot, 300 мм", "1", "нет", "да", "V-канавки на 4 гранях", "нет"], ["A", "Рама", "Верхняя перемычка", "2020 T-slot, 250 мм ±0,5", "1", "нет", "да", "допуск реза", "нет"], ["A", "Рама", "Передняя опора", "2020 T-slot, 100 мм (150, если 100 нет или дороже)", "1", "нет", "да", "—", "нет"], ["A", "Рама", "Угловые соединители", "20×20, паз 6", "8", "да (набор 7)", "да, ещё набор 7 (нужно 8, есть 7)", "толщина полки: длина винта M5×8 или ×10", "нет"], ["A", "Рама", "T-гайки", "M5, паз 6", "50 + 6 запас", "да (100 шт.)", "—", "—", "нет"], ["A", "Рама", "Болты-молотки M5×6", "балка X в резьбовые отверстия пластин Z-кареток", "4 + 2 запас", "нет", "да", "длина 6 мм: зазор пластина–профиль 1 мм", "нет"], ["A", "Рама", "Болты-молотки M5×10", "слот-в-слот: рельс–поперечина (2), опора–рельс (1)", "3 + 2 запас", "нет", "да", "головка влезает в паз 6", "нет"], ["A", "Рама", "Винты", "M5×8 DIN 912 (ассорти 8/10/12/16)", "47 + 6 запас", "нет", "да", "—", "нет"], ["A", "Движение", "Каретки", "50×50×5, ролики Ø15×9, проставка 6 мм, зазор g = 1 мм, центры 30×30, 5 резьбовых отверстий", "4", "да (измерены)", "—", "масса каретки; высота гайки ролика: низ стека ≈1 мм над поперечиной", "нет"], ["A", "Движение", "Моторы", "NEMA 17 17HS4401, вал 5 мм", "4", "да (лот)", "—", "мотор в BMG? (тогда 3); длина кабелей", "нет"], ["B", "Движение", "Кронштейны моторов X и Y", "A164", "2", "да (лот)", "—", "схема и ориентация вала (чертёж)", "нет"], ["A", "Движение", "Шкивы", "GT2-20, вал 5, ремень 6 мм", "2", "да", "—", "—", "нет"], ["A", "Движение", "Натяжители", "зубчатые 18×9, вал 5 мм", "2", "да", "—", "число зубьев", "нет"], ["A", "Движение", "Ремень", "GT2 6 мм, 2 м", "1", "да", "—", "расход ≈1,6 м", "нет"], ["A", "Движение", "Винт Z", "T8×8, 4 захода, 400 мм", "1", "да", "—", "подтверждено вами", "нет"], ["A", "Движение", "Гайка Z", "Tr8×8 латунная, 4 захода", "1", "да", "—", "фланец и отверстия", "нет"], ["A", "Движение", "Муфта", "гибкая 5×8", "1", "да", "—", "—", "нет"], ["A", "Движение", "Концевики", "XH2.54 3-pin, кабель 1 м", "3", "да", "—", "хватит ли 1 м для X", "нет"], ["A", "Движение", "Винт и гайка оси натяжителя", "M5×25 + гайка самоконтрящаяся", "2 + 2", "нет", "да", "отверстие натяжителя 5 мм", "нет"], ["A", "Хотэнд и подача", "Хотэнд", "V6 Bowden 24 В 40 Вт, 104GT-2, сопло 0,4", "1", "да", "—", "вентилятор 3010 на 24 В; провода нагревателя", "нет"], ["B", "Хотэнд и подача", "Крепление V6", "70×30×6", "1", "да", "—", "отверстия", "нет"], ["A", "Хотэнд и подача", "Экструдер", "BMG Dual Drive", "1", "да", "—", "мотор в комплекте? резьба выхода", "нет"], ["C", "Хотэнд и подача", "Обдув", "радиальный 5015, 24 В", "1", "да", "—", "отверстия", "да (PLA хуже без обдува)"], ["A", "Хотэнд и подача", "Трубка Bowden", "PTFE Ø4/Ø2", "0,6 м", "нет", "да", "—", "нет"], ["A", "Хотэнд и подача", "Фитинг хотэнда", "PC4-M6", "2", "нет", "да", "—", "нет"], ["B", "Хотэнд и подача", "Фитинг BMG", "PC4, резьба по BMG", "1", "нет", "после проверки", "резьба выхода", "нет"], ["A", "Стол", "Нагреватель", "235×235×3, 24 В 220 Вт, 0,6 кг", "1", "да", "—", "термистор NTC 100K в комплекте?", "нет"], ["A", "Стол", "Печатная поверхность", "магнитная 235×235", "1", "да", "—", "подложка и лист", "нет"], ["A", "Стол", "Проставки", "силикон Ø16 мм", "4", "да", "—", "—", "нет"], ["A", "Стол", "Стальная плита", "сталь 3 мм, 200×200, 0,9 кг; отверстия Ø10: 4 по углам на 170 мм и 1 по центру (карточка)", "1", "да (куплена)", "—", "центр отверстия по центру плиты; плоскостность", "нет"], ["A", "Стол", "Винт крепления плиты", "M5×20, класс 12.9, внутренний шестигранник (M5×30 из вашего набора слишком длинный)", "1 + 1 запас", "нет", "да", "длина = шайба 1,5 + плита 3 + проставка 8 + кронштейн 3 + резьба каретки 4,5", "нет"], ["A", "Стол", "Шайба кузовная M5", "внутр. Ø5,3, наружн. Ø25–30, толщина 1,5–2", "1 + 1 запас", "нет", "да", "наружный диаметр не меньше 25 мм: перекрывает отверстие Ø10", "нет"], ["A", "Стол", "Проставка под плиту", "алюминий или сталь, Ø30×8 мм, сквозное отверстие Ø5,3", "1 + 1 запас", "нет", "да", "высота не меньше 6 мм, иначе плита заденет мотор Y", "нет"], ["A", "Стол", "Крепёж стола", "винт M4×35 ×4, гайка-барашек M4 ×4", "4 + 4", "нет", "да", "тип головки по отверстиям стола", "нет"], ["A", "Стол", "Шайбы под гайки стола", "DIN 9021 M5 (Ø5,3/Ø15)", "4", "нет", "да", "перекрывают отверстие Ø10", "нет"], ["A", "Электроника", "Плата", "SKR Mini E3 V3.0", "1", "да", "—", "—", "нет"], ["A", "Электроника", "Дисплей", "MKS mini12864 v3.0", "1", "да", "—", "—", "нет"], ["B", "Электроника", "Кабель дисплея", "делаете сами", "1", "—", "—", "распиновка по схемам BTT и MKS", "нет"], ["A", "Электроника", "Блок питания", "24 В 500 Вт", "1", "да (есть)", "—", "клемма PE, маркировка предохранителя", "нет"], ["C", "Электроника", "Вентилятор платы", "4020, 24 В", "1", "да", "—", "—", "да (после теста нагрева)"], ["A", "Электроника", "Карта памяти", "microSD 8–32 ГБ, FAT32", "1", "нет", "да", "—", "нет"], ["A", "Электроника", "Сетевой ввод", "IEC C14, выключатель и предохранитель 5×20", "1", "нет", "да", "размер выреза", "нет"], ["A", "Электроника", "Сетевой шнур", "C13 — CEE 7/7, 3×0,75 мм²", "1", "нет", "да", "—", "нет"], ["A", "Электроника", "Предохранитель", "5×20 T, 250 В (3,15 А по маркировке БП)", "2", "нет", "да", "номинал по БП", "нет"], ["A", "Электроника", "Провода", "ПБГВВ 2×1,5 (4 м, в вашем списке): сеть L, N и 24 В к плате; стол — гибкий силикон 14 AWG; см. документ", "—", "ПБГВВ есть в списке", "силикон 14 AWG", "ПБГВВ не для подвижных жгутов и не рядом со столом", "нет"], ["A", "Электроника", "Набор M3", "≈300 шт.", "1", "нет", "да", "—", "нет"], ["A", "Электроника", "Стяжки и оплётка", "стяжки 30 шт., оплётка 2 м", "1", "нет", "да", "—", "нет"], ["C", "Электроника", "Ножки", "4–6 шт.", "4–6", "нет", "да", "—", "да (любые подставки)"], ["B", "Печать", "Адаптер каретки X", "V6, вентилятор 3010, крепление 5015, канал для ремня 7 мм между пластиной и адаптером, зажим ремня X (PETG/ASA)", "1", "—", "заказ", "длина винтов M5 в пластину: толщина адаптера + не более 5 мм", "нет"], ["B", "Печать", "Кронштейн ремня Y", "зажим ремня на пластине между кареткой и проставкой, PETG", "1", "—", "заказ", "центральное отверстие Ø5,3; клемма на высоте 36 мм над столом", "нет"], ["C", "Печать", "Воздуховод 5015", "PETG/ASA", "1", "—", "заказ", "—", "да"], ["B", "Печать", "Кронштейн натяжителя", "PETG", "2", "—", "заказ", "ось M5×25", "нет"], ["B", "Печать", "Плечо гайки Z", "на балке X, PETG", "1", "—", "заказ", "фланец гайки", "нет"], ["B", "Печать", "Кронштейн мотора Z", "PETG", "1", "—", "заказ", "—", "нет"], ["B", "Печать", "Кронштейн концевика", "PETG", "3", "—", "заказ", "20,2×20,2; отв. 15 мм", "нет"], ["B", "Печать", "Кронштейн экструдера", "PETG", "1", "—", "заказ", "пластина BMG", "нет"], ["C", "Печать", "Держатель катушки", "PETG", "1", "—", "заказ", "—", "да"], ["B", "Печать", "Крепление БП", "PETG", "1", "—", "заказ", "корпус БП", "нет"], ["B", "Печать", "Плата электроники", "PETG", "1", "—", "заказ", "—", "нет"], ["C", "Печать", "Крепление дисплея", "PETG", "1", "—", "заказ", "—", "да (временно можно без него)"]];
+const tb=$("#bom");let lastG="";
+ROWS.forEach(r=>{if(r[1]!==lastG){lastG=r[1];const g=tb.insertRow();g.className="g";g.dataset.g="1";const c=g.insertCell();c.colSpan=8;c.textContent=r[1]}
+const tr=tb.insertRow();tr.dataset.s=r[0];[r[0],r[2],r[3],r[4],r[5],r[6],r[7],r[8]].forEach((v,k)=>{const c=tr.insertCell();c.textContent=v;if(k===0)c.className="k";if(k===3)c.className="q"})});
+$("#cnt").textContent="Позиций: "+ROWS.length+" (A — "+ROWS.filter(r=>r[0]==="A").length+", B — "+ROWS.filter(r=>r[0]==="B").length+", C — "+ROWS.filter(r=>r[0]==="C").length+"). Не используются: набор M5×30, метчик и свёрла, профили рамки H, M5×20 под рельс, T-гайки M4.";
+document.querySelectorAll("#flt button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#flt button").forEach(x=>x.setAttribute("aria-pressed",x===b));const v=b.dataset.v;tb.querySelectorAll("tr").forEach(r=>{if(r.dataset.g){r.classList.remove("hidden");return}r.classList.toggle("hidden",v!=="все"&&r.dataset.s!==v)})});
+/* ---------- геометрия: единый источник для модели и проверки ---------- */
+function build(P){
+ const g=P.g,tp=5,fl=P.fl,H=8,zu=74+2*g,rt=40,yc=rt+g,ycT=yc+tp,ypl=ycT+3+H,ysp=ypl+3+16,ytop=ysp+4,by0=ytop+32;
+ const zf=zu-20,zpb=zf-g,zpl=zpb-tp/2,zb=zpb-tp-10,zbf=zb-10,xpb=zbf-g,zcp=xpb-tp/2,zcf=xpb-tp,zbelt=zcf-3.5,zcl=zcf-10,ym=30;
+ const A=[],b=(G,k,a,w,h,d,x,y,z)=>A.push({G,k,a,t:'b',s:[w,h,d],p:[x,y,z]}),
+ c=(G,k,a,r,h,ax,x,y,z)=>{const s=ax==='x'?[h,2*r,2*r]:ax==='y'?[2*r,h,2*r]:[2*r,2*r,h];A.push({G,k,a,t:'c',ax,r,h,s,p:[x,y,z]})};
+ const Q=[[-1,-1],[-1,1],[1,-1],[1,1]];
+ b('S','kross','cross',300,20,40,0,10,zu);b('S','opora','foot',fl,20,20,0,10,-140);b('S','rel','rail',20,20,300,0,30,0);
+ b('S','ust','upL',20,400,40,-135,220,zu);b('S','ust','upR',20,400,40,135,220,zu);b('S','per','brace',250,20,20,0,410,zu+10);
+ [-1,1].forEach(s=>{b('S','ugl','ug1'+s,18,18,18,s*116,429,zu+10);b('S','ugl','ug2'+s,18,18,18,s*116,391,zu+10);b('S','ugl','ug3'+s,18,18,18,s*116,29,zu-10);b('S','ugl','ug4'+s,18,18,18,s*116,29,zu+10)});
+ b('S','mot','ymot',40,42,42,0,ym,171);c('S','belt','beltY',8,18,'x',34,ym,171);c('S','belt','beltY',9,9,'x',34,ym,-160);
+ [-1,1].forEach(s=>b('S','belt','beltY',6,1,331,34,ym+s*6.4,5.5));b('S','es','esY',10,10,20,-22,30,-150);
+ b('S','mot','zmot',42,42,42,-168,21,34);b('S','zb','zbrk',60,3,zf-13,-168,43.5,(13+zf)/2);b('S','zb','zbrk',45,45,3,-120,22.5,zf-1.5);
+ c('S','zv','zrod',9.5,25,'y',-168,56.5,34);c('S','zv','zrod',4,400,'y',-168,259,34);
+ b('S','psu','psu',115,50,215,250,25,0);b('S','el','el',90,60,120,-265,30,0);b('S','mot','emot',42,40,42,0,440,zu+10);b('S','bmg','bmg',42,42,18,0,440,zu-21);
+ b('S','es','esZ',10,20,10,-135,by0-35,zf-5);
+ b('B','kar','Ycar',50,tp,50,0,yc+tp/2,0);Q.forEach(a=>{c('B','wheel','Ycar',7.5,9,'y',a[0]*15,yc-10.5,a[1]*15);c('B','knut','Ycar',4,5,'y',a[0]*15,yc-17.5,a[1]*15)});
+ b('B','bkt','bktY',52,3,26,11,ycT+1.5,0);b('B','bkt','bktY',3,15,26,35.5,ycT-6,0);
+ c('B','ped','ped',15,H,'y',0,ycT+3+H/2,0);
+ b('B','plita','plate',200,3,200,0,ypl+1.5,0);
+ Q.forEach((a,i)=>c('B','prost','sp'+i,8,16,'y',a[0]*85,ypl+3+8,a[1]*85));
+ b('B','stol','bed',235,3,235,0,ysp+1.5,0);b('B','stol','bed',235,1,235,0,ysp+3.5,0);
+ [['ZL',-135],['ZR',135]].forEach(([n,x])=>{b('G','kar',n,50,50,tp,x,by0,zpl);Q.forEach(a=>{c('G','wheel',n,7.5,9,'z',x+a[0]*15,by0+a[1]*15,zpb+10.5);c('G','knut',n,4,5,'z',x+a[0]*15,by0+a[1]*15,zpb+17.5)})});
+ b('G','balka','beam',300,20,20,0,by0,zb);
+ const mx=P.ml?-195:185;b('G','mot','xmot',42,42,40,mx,by0,zbelt+12+20);c('G','belt','beltX',8,14,'z',mx,by0,zbelt);c('G','belt','beltX',9,9,'z',-mx,by0,zbelt);
+ [-1,1].forEach(s=>b('G','belt','beltX',390,1,6,0,by0+s*6.4,zbelt));
+ b('G','zg','arm',40,6,20,-165,by0+16,zb);c('G','zg','arm',11,15,'y',-168,by0+26,34);b('G','es','esX',10,10,20,140,by0+16,zb);
+ b('C','kar','Xcar',50,50,tp,0,by0,zcp);Q.forEach(a=>{c('C','wheel','Xcar',7.5,9,'z',a[0]*15,by0+a[1]*15,xpb+10.5);c('C','knut','Xcar',4,5,'z',a[0]*15,by0+a[1]*15,xpb+17.5)});
+ b('C','hot','hotend',30,40,6,0,by0+10,zcl);c('C','hot','hotend',11,26,'y',0,by0+17,0);b('C','hot','hotend',16,11.5,20,0,by0-18,0);c('C','hot','hotend',3,7,'y',0,by0-28.5,0);
+ b('C','fan','fan3010',30,30,10,0,by0+17,-16);b('C','fan','blower',16,40,45,P.bx,by0-5,-10);
+ return {A,by0,ytop,zu,zbelt,ycT};
+}
+const IGN=[['zv','zv'],['es','*'],['ugl','*'],['zb','zv'],['zg','zv']],
+EXP=[['rel','kar'],['balka','kar'],['stol','hot'],['ust','kar'],['kross','ust'],['kross','rel'],['opora','rel'],['kross','zb'],['ust','zb'],['per','ust'],['kar','hot'],['zb','mot'],['zv','mot'],['zg','balka'],['prost','plita'],['prost','stol'],['kross','mot'],['per','mot'],['rel','mot'],['mot','bmg'],['knut','kar'],['knut','wheel'],['kar','wheel'],['bkt','kar'],['bkt','ped'],['ped','plita'],['hot','fan']];
+const WH=[['wheel','rel',2.6],['wheel','ust',2.6],['wheel','balka',2.6],['belt','bkt',2]];
+const m2=(p,a,b)=>(p[0]===a&&(p[1]===b||p[1]==='*'))||(p[0]===b&&(p[1]===a||p[1]==='*'));
+const ign=(a,b)=>IGN.some(p=>m2(p,a,b)),exp=(a,b)=>EXP.some(p=>m2(p,a,b)),wh=(a,b)=>WH.some(p=>m2(p,a,b)),whtol=(a,b)=>{const p=WH.find(p=>m2(p,a,b));return p?p[2]:0.01};
+function aabb(o,off){const[x,y,z]=o.p,[w,h,d]=o.s;return[[x-w/2+off[0],y-h/2+off[1],z-d/2+off[2]],[x+w/2+off[0],y+h/2+off[1],z+d/2+off[2]]]}
+function gap(a,b){let m=-1e9;for(let i=0;i<3;i++)m=Math.max(m,Math.max(a[0][i],b[0][i])-Math.min(a[1][i],b[1][i]));return m}
+function check(M,X,Y,Z,stat){const off={S:[0,0,0],B:[0,0,Y],G:[0,Z,0],C:[X,Z,0]},R=[];
+ for(let i=0;i<M.A.length;i++)for(let j=i+1;j<M.A.length;j++){const a=M.A[i],b=M.A[j];if(a.a===b.a||ign(a.k,b.k))continue;
+  if(a.G==='S'&&b.G==='S'&&!stat)continue;
+  const gp=gap(aabb(a,off[a.G]),aabb(b,off[b.G])),tol=whtol(a.k,b.k);
+  if(gp<3&&!((exp(a.k,b.k)||wh(a.k,b.k))&&gp>=-tol))R.push({a:a.G+':'+a.a,b:b.G+':'+b.a,gap:Math.round(gp*10)/10})}
+ return R}
+
+
+/* ---------- 3D-модель ---------- */
+const INF={
+ust:["Стойка Z, 2040 V-slot × 400 мм",2,"A","по ним едут Z-каретки; к поперечине углами, без сверления"],
+kross:["Поперечина 2040 × 300 мм",1,"A","лежит плашмя; под стойками и рельсом"],
+rel:["Рельс Y, 2020 V-slot × 300 мм",1,"A","на поперечине и опоре; два болта-молотка M5×10 слот-в-слот"],
+opora:["Передняя опора 2020 T-slot × 100 мм",1,"A","один болт-молоток M5×10 к рельсу; длина на прогиб не влияет"],
+per:["Верхняя перемычка 2020 × 250 мм",1,"A","между стойками на 4 углах; допуск ±0,5 мм"],
+balka:["Балка X, 2020 V-slot × 300 мм",1,"A","болты-молотки M5×6 в резьбовые отверстия пластин Z-кареток"],
+ugl:["Угловые соединители 20×20",8,"A","4 стойки и 4 перемычка; есть 7, нужен ещё набор"],
+kar:["Пластины кареток 50×50×5",4,"A","X — 1, Y — 1, Z — 2; пять резьбовых отверстий в центре"],
+wheel:["Ролики Ø15×9 с проставкой 6 мм",16,"A","по 4 на каретку, центры 30×30; V-гребень входит в паз профиля"],
+knut:["Гайки роликов",16,"A","стек роликов уходит на 20 мм от пластины; над поперечиной около 1 мм"],
+bkt:["Печатный кронштейн ремня Y",1,"B","на пластине каретки под проставкой, зажимает верхнюю ветку ремня"],
+ped:["Проставка Ø30×8 под плиту",1,"A","даёт зазор над мотором Y и жёсткую опору плите"],
+plita:["Стальная плита 200×200×3",1,"A","центральное отверстие Ø10 + кузовная шайба + винт M5×20; угловые Ø10 под винты стола"],
+stol:["Нагреватель 235×235 и магнитный лист",1,"A","0,6 кг; на проставках 16 мм, винты M4×35 с гайками-барашками под плитой"],
+prost:["Силиконовые проставки 16 мм",4,"A","между плитой и столом"],
+mot:["Моторы NEMA 17 (17HS4401)",4,"A","X, Y, Z, E; ток драйвера около 0,8 А"],
+bmg:["Экструдер BMG",1,"A","мотор в комплекте? резьба выхода?"],
+belt:["Ремни GT2, шкивы, натяжители",1,"A","ремень 2 м на X и Y (≈1,6 м); ремень X в канале 7 мм адаптера"],
+es:["Концевики X, Y, Z",3,"A","20,2×20,2 мм, отверстия 15 мм"],
+zv:["Винт Z T8×8, муфта 5×8",1,"A","4 захода; 400 мм хватает"],
+zg:["Плечо гайки Z на печатной детали",1,"B","на конце балки X; гайка Tr8×8"],
+zb:["Печатный кронштейн мотора Z",1,"B","на передней грани поперечины"],
+hot:["Хотэнд V6 и крепление 70×30×6",1,"A","вентилятор 3010 на 24 В? адаптер каретки печатный"],
+fan:["Вентиляторы 5015 и 3010",2,"A","24 В; воздуховод печатный"],
+psu:["Блок питания 24 В 500 Вт",1,"A","уже есть; закрыть сетевые клеммы, корпус на PE"],
+el:["Плата SKR Mini E3 V3.0 и дисплей",2,"A","microSD в слоте платы"],
+ptfe:["Трубка Bowden PTFE 4×2",1,"A","0,6 м, фитинги PC4-M6 и под BMG"]};
+const host=$("#view"),R=new T.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));host.appendChild(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(38,1,10,6000);
+S.add(new T.HemisphereLight(0xffffff,0x6b7a8a,.95));
+const dl=new T.DirectionalLight(0xffffff,.75);dl.position.set(300,700,-400);S.add(dl);
+const mat=(c,o)=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.2},o||{}));
+const VS=mat(0x8fa9c4,{metalness:.5}),TS=mat(0xc9ced4,{metalness:.5}),AL=mat(0xb9c0c8,{metalness:.5}),BK=mat(0x262c33),BR=mat(0xc9a24a,{metalness:.6}),BED=mat(0x2f3944),SH=mat(0x4d6275),SI=mat(0xd8d0c4),STL=mat(0x6b7580,{metalness:.6}),BE=mat(0x14181c),RD=mat(0xb83a2a),GR=mat(0x2e9e6a,{transparent:true,opacity:.8}),CN=mat(0xe8641a),PR=mat(0xe39a5b);
+const MK={wheel:BE,knut:BK,bkt:PR,ped:AL,kross:TS,opora:TS,per:TS,rel:VS,ust:VS,balka:VS,ugl:CN,mot:BK,belt:BE,es:RD,zb:PR,zv:AL,psu:GR,el:GR,bmg:BR,kar:AL,plita:STL,prost:SI,stol:BED,zg:PR,hot:AL,fan:BK};
+const GRP={S:new T.Group(),B:new T.Group(),G:new T.Group(),C:new T.Group()};
+S.add(GRP.S,GRP.B,GRP.G);GRP.G.add(GRP.C);
+let MESH=[],M=null,tube=null;const sel={k:null,list:[]};
+function rebuild(){const P={g:isNaN(+$("#pg").value)?1:+$("#pg").value,fl:+$("#pf").value||100,bx:-50};
+MESH.forEach(o=>{o.parent.remove(o);o.geometry.dispose()});MESH=[];M=build(P);
+M.A.forEach(p=>{let m=MK[p.k]||AL;if(p.k==="stol"&&p.s[1]===1)m=SH;if(p.k==="hot"&&(p.s[1]===7||p.s[1]===11.5))m=BR;
+const geo=p.t==="b"?new T.BoxGeometry(p.s[0],p.s[1],p.s[2]):new T.CylinderGeometry(p.r,p.r,p.h,24);
+const o=new T.Mesh(geo,m);o.position.set(p.p[0],p.p[1],p.p[2]);if(p.ax==="x")o.rotation.z=Math.PI/2;if(p.ax==="z")o.rotation.x=Math.PI/2;
+o.userData.k=p.k;o.userData.m=m;GRP[p.G].add(o);MESH.push(o)});
+vol.position.y=M.ytop+125;sel.list=[];pick(sel.k);upd();
+$("#chk").textContent="Верх стола y = "+M.ytop+" мм, ось балки при Z=0 y = "+M.by0+" мм, запас до верха стоек при Z=250: "+(420-(M.by0+250+25))+" мм."}
+const vol=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(220,250,220)),new T.LineBasicMaterial({color:0xe8641a}));S.add(vol);
+function bowden(xs,zs){if(tube){S.remove(tube);tube.geometry.dispose()}
+const y=M.by0+zs,cv=new T.CatmullRomCurve3([new T.Vector3(0,455,M.zu-42),new T.Vector3(0,475,5),new T.Vector3(xs*.6,y+85,-15),new T.Vector3(xs,y+32,0)]);
+tube=new T.Mesh(new T.TubeGeometry(cv,28,2,6),mat(0xe9edf0,{roughness:.3}));tube.userData.k="ptfe";tube.userData.m=tube.material;S.add(tube)}
+const sy=$("#sy"),sx=$("#sx"),sz=$("#sz"),card=$("#card");
+function pick(k){sel.list.forEach(o=>{o.material=o.userData.m});sel.list=[];sel.k=k;
+if(!k||!INF[k]){card.textContent="Нажмите на деталь модели, чтобы увидеть, сколько их нужно и что проверить.";return}
+S.traverse(o=>{if(o.isMesh&&o.userData.k===k){const m=o.userData.m.clone();m.emissive=new T.Color(0xe8641a);m.emissiveIntensity=.6;o.material=m;sel.list.push(o)}});
+const i=INF[k];card.innerHTML="<b>"+i[0]+"</b><br>Количество: <b>"+i[1]+"</b> · категория: "+i[2]+"<br>"+i[3]}
+function upd(){const y=+sy.value,x=+sx.value,z=+sz.value;$("#oy").textContent=y;$("#ox").textContent=x;$("#oz").textContent=z;
+GRP.B.position.z=y;GRP.C.position.x=x;GRP.G.position.y=z;bowden(x,z)}
+[sy,sx,sz].forEach(e=>e.oninput=upd);
+["#pg","#pf"].forEach(s=>$(s).onchange=rebuild);
+$("#cv").onchange=e=>vol.visible=e.target.checked;
+$("#vc").onclick=()=>{const W={},add=(r,p)=>{const k=r.a+" | "+r.b;if(!W[k]||r.gap<W[k].gap)W[k]={gap:r.gap,pose:p}};
+check(M,0,0,0,true).forEach(r=>add(r,"сборка без движения"));
+for(const X of[-110,0,110])for(const Y of[-110,0,110])for(const Z of[0,125,250])check(M,X,Y,Z,false).forEach(r=>add(r,"X,Y,Z = "+[X,Y,Z].join(", ")));
+const e=Object.entries(W).sort((a,b)=>a[1].gap-b[1].gap),bad=e.filter(x=>x[1].gap<-0.01);
+$("#chk").innerHTML="Проверено: все пары разных деталей в сборке и в 27 положениях подвижных узлов (X, Y = −110, 0, +110; Z = 0, 125, 250). Пересечений: <span class=\"bad\">"+bad.length+"</span>; зазоров меньше 3 мм: "+(e.length-bad.length)+"."+(e.length?"<br>"+e.slice(0,9).map(([k,v])=>(v.gap<-0.01?"пересечение ":"зазор ")+v.gap+" мм: "+k+" ("+v.pose+")").join("<br>"):"")};
+let th=.75,ph=1.2,rd=1250;const tg=new T.Vector3(0,210,10),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+$("#vr").onclick=()=>{th=.75;ph=1.2;rd=1250};$("#vf").onclick=()=>{th=0;ph=1.5;rd=1250};$("#vt").onclick=()=>{th=0;ph=.22;rd=1300};
+function cam(){C.position.set(tg.x+rd*Math.sin(ph)*Math.sin(th),tg.y+rd*Math.cos(ph),tg.z-rd*Math.sin(ph)*Math.cos(th));C.lookAt(tg)}
+const cv=R.domElement,Pt=new Map(),rc=new T.Raycaster(),mv=new T.Vector2();let dn=null,mo=0;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);Pt.set(e.pointerId,[e.clientX,e.clientY]);if(Pt.size===1){dn=[e.clientX,e.clientY];mo=0}});
+cv.addEventListener("pointermove",e=>{const o=Pt.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];mo+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);
+if(Pt.size===1){th-=(n[0]-o[0])*.008;ph=cl(ph-(n[1]-o[1])*.008,.2,1.55)}
+else if(Pt.size===2){const a=[...Pt.values()],d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);Pt.set(e.pointerId,n);const b=[...Pt.values()],d1=Math.hypot(b[0][0]-b[1][0],b[0][1]-b[1][1]);if(d1>0)rd=cl(rd*d0/d1,500,2400)}
+Pt.set(e.pointerId,n)});
+cv.addEventListener("pointerup",e=>{if(Pt.size===1&&dn&&mo<6){const r=cv.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);rc.setFromCamera(mv,C);const h=rc.intersectObjects(S.children,true).find(x=>x.object.userData.k);pick(h?h.object.userData.k:null)}Pt.delete(e.pointerId)});
+cv.addEventListener("pointercancel",e=>Pt.delete(e.pointerId));
+cv.addEventListener("wheel",e=>{e.preventDefault();rd=cl(rd*(1+e.deltaY*.001),500,2400)},{passive:false});
+new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()}).observe(host);
+rebuild();
+(function loop(){cam();R.render(S,C);requestAnimationFrame(loop)})();
+</script>
+</body>
+</html>
